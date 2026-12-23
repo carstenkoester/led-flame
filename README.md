@@ -1,6 +1,6 @@
 # led-flame
 
-Ardunino ESP32 code for a DMX (sACN/E1.31)-controlled LED flame bulb.
+Arduino ESP32 code for a DMX (sACN/E1.31)-controlled LED flame bulb.
 
 This code was developed to take a non-intelligent/non-controllable Omicoo LED
 Flame Effect Light Bulb ([Amazon](https://www.amazon.com/dp/B07BPYTZD5/ref=twister_B07VKL9H99))
@@ -15,7 +15,7 @@ board, making the flame controllable via DMX.
 During a theater production that I was doing the lighting design for, a stage requirement came up for a Victorian style gas/flame lamp.
 
 Searching for a "professional" LED lantern that is DMX controlled and simulate a gas lamp,
-did not reveal any result. Even if there had been one, it'd probably be prohibitevly expensive
+did not reveal any result. Even if there had been one, it'd probably be prohibitively expensive
 for the (relatively) small, intimate theater this was in.
 
 On the other hand, there are flame effect bulbs that are widely available (search Google
@@ -23,7 +23,7 @@ or Amazon for "flame effect bulb"). These flame effect bulbs looked decent enoug
 (note: Not nearly as realistic as the pictures would like to make you believe, but as said,
 good enough for our purpose) but are generally not remotely controllable, or if they are
 controllable, then using some proprietary remote control. Even the ones that are remotely
-controlable, typically would not offer the kind of control that a theater lighting designer
+controllable, typically would not offer the kind of control that a theater lighting designer
 wants. Most "household" or "consumer grade" flame control bulbs would offer remote control
 in terms of "on"/"off" or iterating through a number of operating modes, but not the ability
 to linearly dim the intensity - which is the first and foremost requirement for any on-stage
@@ -31,19 +31,19 @@ lighting instrument.
 
 Often, lighting designers are control freaks, so having light on stage that is NOT controllable
 from a lighting board, but that (for example) depends on an actor/actress switching it on and
-off, is not generally considered an viable option.
+off, is not generally considered a viable option.
 
 
 ## The solution
 
-Take an off-the-shelf flame effect bulb and make it DMX conrollable. Wasn't that obvious?
+Take an off-the-shelf flame effect bulb and make it DMX controllable. Wasn't that obvious?
 
 The bulb chosen for this experiment was an Omicoo LED Flame Effect Light Bulb,
 [Amazon](https://www.amazon.com/dp/B07BPYTZD5/ref=twister_B07VKL9H99). Note that while the
 same bulb MAY be circulating under other brand names with 100% identical electrical
 characteristics and pinout, there are many other bulbs out there that use a different
 voltage, different board layout, etc. Even the Omicoo bulb may (under the same product name)
-come in different versios with different characteristics.
+come in different versions with different characteristics.
 
 
 ## Disclaimer
@@ -70,9 +70,13 @@ the accuracy of the information or the application of the information provided h
     of 3.8 volts. The ESP32 is a 3.3v chip, but Adafruit's Huzzah32 is 5V powered (normally via
     USB) and comes with a 3.3V voltage regulator.
 
-    A supply voltage of 3.8V is good enough for that voltage regulator (not surprisingly -- since
-    Huzzah32 is *also* designed to be powered by a Lithium Polymer battery anywhere between 4.2
-    3.2 volts). The way we need to power the board is a bit unorthodox (search
+    A supply voltage of 3.8V has proven good enough for this purpose, but note that there is not
+    much headroom: the Huzzah32's USB pin feeds the voltage regulator through a Schottky diode,
+    which drops roughly 0.3V and leaves about 3.5V at the regulator's input. (The battery input,
+    designed for a Lithium Polymer battery, does not have that diode drop). If the bulb's supply
+    voltage sags under load, the ESP32 may brown out.
+
+    The way we need to power the board is a bit unorthodox (search
     <https://learn.adafruit.com/adafruit-huzzah32-esp32-feather/power-management> for
     "It is not recommended, but technically possible" near the bottom of the page), but should
     be perfectly safe **as long as we do not connect a device to the USB port while the power
@@ -107,7 +111,7 @@ reasons:
     be plugged in to or touched.
 
 
- 2. We're connecting the 3.8 power supply to Huzzah32's USB power input pin. As stated
+ 2. We're connecting the 3.8V power supply to Huzzah32's USB power input pin. As stated
     on the Adafruit website, that means that the power supply's output (3.8V) and
     your computer's USB power (5V) would be directly connected to each other. Regardless
     of the "galvanic isolation" question, neither your laptop nor the power supply would
@@ -120,11 +124,11 @@ reasons:
     intend to. Disconnect the LED PCB when connecting the Huzzah32 to USB.
 
 
- 4. Last not least, on a related but slighly different topic: The bulb's power supply is rated
+ 4. Last not least, on a related but slightly different topic: The bulb's power supply is rated
     at 6 Watts. At a 3.8V supply voltage, this equals just under 1.6 Ampere. The Huzzah32 itself
-    will consume up to 250mA of that - leaving around 1.25 Ampere for the LEDs.
+    will consume up to 250mA of that - leaving around 1.33 Ampere for the LEDs.
 
-    When modifying the bulb such that the LEDs are controlled by software (our software), is
+    When modifying the bulb such that the LEDs are controlled by software (our software), it
     is *easily* possible to exceed that current and bring up a quantity and intensity of LEDs
     that will overload the power supply.
 
@@ -138,7 +142,7 @@ can be operated at:
     out of the picture).
 
     Bulb PCB ground is connected to Huzzah32, but Bulb PCB Vcc is NOT connected to Huzzah32
-    USB Power (labeled as 5V).
+    USB power pin (labeled "USB").
 
     Huzzah32 is connected to a laptop (or other device) via USB.
 
@@ -154,15 +158,15 @@ can be operated at:
     Bulb PCB and Huzzah32 are connected to each other (GND, Vcc and all GPIOs), and both connected
     to a 3.8V bench power supply. USB DISCONNECTED.
 
-    This still provides a safe working environment, and also allows the lab PCB to measure total
-    power consumption.
+    This still provides a safe working environment, and also allows the lab power
+    supply to measure total power consumption.
 
     In this mode, however, IT IS NOT SAFE TO CONNECT TO THE HUZZAH32 USB PORT, as this would (a)
     cross-connect the 3.8V power supply to your laptop's USB 5V pin, and (b) feed 5V from your laptop
     to the Bulb PCB. In this mode, software upgrades are Over-The-Air (OTA) only.
 
  3. With the bulb's power supply connected to the bulb PCB, as well as to the
-    Huzzah32's GND and 5V pins. All of the three items (bulb power supply, bulb PCB, and Huzzah32)
+    Huzzah32's GND and USB pins. All of the three items (bulb power supply, bulb PCB, and Huzzah32)
     are safely tucked away inside the bulb's plastic housing, and none of the components is accessible from the
     outside. All communication with the bulb strictly occurs over the wireless network only.
 
@@ -187,18 +191,21 @@ Opening up the three solder points and taking the PCB, reveals that the PCB is o
 
 Also seen on the bottom left, is a tilt switch that ensures the flame effect is always "right side up" regardless of whether the bulb is mounted standing-up or hanging-down. Note this tilt sensor, which is shown with straight legs on this picture, is normally "wrapped around" the PCB so its signal is reversed.
 
-A bit of measuring and experimenting, shows that the LEDs are organied as follows:
+A bit of measuring and experimenting, shows that the LEDs are organized as follows:
 
   - There is a total of 108 LEDs
-  - Always, two diagonnaly adjacent LEDs form one "pixel"
+  - Always, two diagonally adjacent LEDs form one "pixel"
   - There are six rows, and
-  - there are is a total of nine columns, but only three of them are individually
+  - there is a total of nine columns, but only three of them are individually
     addressable -- then they repeat. So it is "Column 1", "Column 2", "Column 3",
     "Column 1", "Column 2", "Column 3", ...
 
 The following picture illustrates that:
 
 ![PCB](images/pcb-2.jpg "PCB")
+
+Electrically, this is a 3-column by 6-row *multiplexed LED matrix* (also known as a *passive
+matrix*, or a *row-column scanned* matrix).
 
 A different way of looking at this, is that out of the 108 LEDs, groups of six are individually addressable. For example, bringing up Column 2, Row 3, results in:
 
@@ -217,11 +224,11 @@ The IC on the left side appears to have the following function:
      - This is taking the reading of the tilt sensor into account, to make sure
        the flame always appears right-side-up
 
- - When disconnected from power for a brief period of time and then re-conneced,
+ - When disconnected from power for a brief period of time and then re-connected,
    switch into a mode where all LEDs are pulsing from all-off to all-on and back
 
- - When again disconnected from power for a brief period of time and then re-conneced,
-   switch nto a mode where all LEDs are on
+ - When again disconnected from power for a brief period of time and then re-connected,
+   switch into a mode where all LEDs are on
 
 Immediately to the right of the IC is a capacitor; that capacitor is responsible for
 enabling that mode switch by short power interruption. It carries enough residual charge to allow the controller to "detect" that it has been connected to power previously.
@@ -253,7 +260,7 @@ board and the bulb's PCB. The power supply powering the PCB, is a lab/bench supp
 This allows for the bulk of testing and programming -- prior to proceeding, the
 software should (at least) be in a state where all GPIO pins are tested, the ESP32 connects to the network, and further updates can be done OTA.
 
-A slightly tidyer version with the wires tucked away inside a sleeve, and the lamp base now connected. Notice how the VCC wire is kept detachable, in case a USB connection
+A slightly tidier version with the wires tucked away inside a sleeve, and the lamp base now connected. Notice how the VCC wire is kept detachable, in case a USB connection
 to the ESP32 is ever required for recovery:
 
 ![Huzzah connected 2](images/huzzah-connected-2.jpg "Huzzah connected 2")
@@ -263,7 +270,7 @@ And all rolled up again, and the PCB solder points closed:
 ![Assembly complete](images/assembly-complete.jpg "Assembly Complete")
 
 Notice the tilt switch tucked inside the rolled-up PCB again, and the Huzzah32's
-antenna end slightly sticking out. This is to faclitate pulling it out if needed,
+antenna end slightly sticking out. This is to facilitate pulling it out if needed,
 and also in an attempt to improve WiFi receive signal quality by having the antenna
 (or at least part of it) outside of that roll of copper around it.
 
@@ -272,7 +279,7 @@ and also in an attempt to improve WiFi receive signal quality by having the ante
 
 First and foremost, it should be noted that since we've removed the original flame
 controller, and now have a microcontroller that is directly driving the LEDs, we
-need to reproduce out intended flame effect in software. However the original controller
+need to reproduce our intended flame effect in software. However the original controller
 was driving the LEDs to create the flame effect, the new controller shares nothing
 with that.
 
@@ -282,9 +289,9 @@ A few software considerations to take into account:
 ### Matrix output
 
 As established in the hardware section, we have three GPIO pins to control the
-three columns, and we have six GPI pins to control the six rows.
+three columns, and we have six GPIO pins to control the six rows.
 
-In the original setup, a column GPIO pin needs to be HI, and a row GPIO pin nees to
+In the original setup, a column GPIO pin needs to be HI, and a row GPIO pin needs to
 be LO, for a pixel to illuminate. We're going to reverse the row GPIOs in software,
 so that both a column and a row need to be HI to bring up that pixel.
 
@@ -293,21 +300,23 @@ Further, we're going to attach a PWM channel to each row.
 The tilt switch switches between a LO and floating input signal, so it needs
 to be configured with an internal Pull-Up resistor.
 
-In order to be able to address the pixels individually, we will do some form of
-Time-Division-Multiplexing (TDM) between the rows. The software is going to drive
+In order to be able to address the pixels individually, we will multiplex between (or
+"scan") the columns: only one column is active at any given time, and the row outputs
+determine which pixels in that column are lit. With three columns, each column is active
+one third of the time (a "1/3 duty cycle" or "1/3 scan"). The software is going to drive
 output using the following logic:
 
  1. All "column" pins to LO - this will switch off all LEDs
  1. "In the dark", set the six row outputs to their desired PWM output value
     for column 1
- 1. Bring the "column 1" pin to HI -- Column 1 will now have its LEDs illumnated
+ 1. Bring the "column 1" pin to HI -- Column 1 will now have its LEDs illuminated
     at their respective brightness (each row controlled by their respective PWM
     channel)
  1. Let the output dwell (ie. "sleep") for some amount of time
  1. All "column" pins to LO again - this will switch off all LEDs
  1. "In the dark", set the six row outputs to their desired PWM output value
     for column 2
- 1. Bring the "column 2" pin to HI -- Column 2 will now have its LEDs illumnated
+ 1. Bring the "column 2" pin to HI -- Column 2 will now have its LEDs illuminated
     at their respective brightness (each row controlled by their respective PWM
     channel)
  1. Let the output dwell (ie. "sleep") for some amount of time
@@ -325,22 +334,22 @@ this process invisible to the eye, and produce a steady-looking output.
 
 Note that internally, each column is only on 33% of the time (even less, considering
 processing overhead), and this limits the overall intensity of each LED to
-approximatly 30% of what the LED could deliver if it were "full on". For the flame
+approximately 30% of what the LED could deliver if it were "full on". For the flame
 effect, that is more than enough, and it is actually a good thing as it helps to
 limit power consumption.
 
 **Bringing all LEDs up at the same time, would significantly exceed the rated power
 consumption for this bulb (and therefore, likely what the power supply can
-deliver)**. Even given the current TDM logic, we need to be careful to not
-costantly bring an entire column to 100%.
+deliver)**. Even given the current multiplexing logic, we need to be careful to not
+constantly bring an entire column to 100%.
 
 
 ### Creating a flame
 
 The above bullet subsection, is enough to provide a stable-looking LED output. Of course, trying to produce a flame effect, means we need to alter the output pattern in a flame-looking way. To do this, we operate in a couple of loops:
 
- 1. Produce a desired output pattern. We create a random patten where each
-    pixel has a certain probabilty of coming on -- and in an attempt to emulate
+ 1. Produce a desired output pattern. We create a random pattern where each
+    pixel has a certain probability of coming on -- and in an attempt to emulate
     a flame, lower pixels have a significantly higher probability of being on than
     the higher ones.
 
@@ -358,7 +367,9 @@ The above bullet subsection, is enough to provide a stable-looking LED output. O
  1. Once the target pattern is randomly decided (for whatever meaning of "random"
     there is on a microcontroller), cross-fade from the current state to the new
     desired state in 16 steps. In PWM dimming terms, going from 0 to 255, or from
-    255 to 0, in 16 steps, means going increments of 16.
+    255 to 0, in 16 steps, means going in increments of 15 (255/16, rounded down by
+    integer division). As a result, a pixel that is "on" actually peaks at 16*15=240,
+    not at 255.
 
     Of course, it is possible that a pixel was on in the old state and is on in the
     new state, in which case there is no fade for that pixel. Same if the pixel was
@@ -384,4 +395,4 @@ There's a million better ways to do this, but currently, the bulb connects to a 
 It'd be possible to do a ton of things here: The bulb could try to connect a network, and if none successful, open its own Access Point and present a configuration interface. There's pretty much ready-to-use Arduino libraries for that purpose. DMX universe and address could be configurable. I just didn't have time for that.
 
 The bulb currently consumes a single DMX channel, and that is master intensity. Any
-intensity computed by the previously mentioned algorithm, is multplied by that master intensity. If the master intensity is 0, then all columns are set to LO and the main loop is suppressed; this avoids some residual low-intensity flicker that would otherwise still be noticable.
+intensity computed by the previously mentioned algorithm, is multiplied by that master intensity. If the master intensity is 0, then all columns are set to LO and the main loop is suppressed; this avoids some residual low-intensity flicker that would otherwise still be noticeable.

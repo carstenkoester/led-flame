@@ -21,18 +21,13 @@
 
 
 /**
- ** This application implements a basic PWM dimmer for an RGBW strip
- ** (or, of course, an RGBA strip or any other 4-channel LED device).
+ ** This application drives the LEDs of a flame effect bulb, which are
+ ** wired as a multiplexed LED matrix (three columns by six rows), and
+ ** generates a random flame effect on them.
  **
- ** It consumes FIVE DMX channels:
- **  - First channel is an overall intensity
- **  - Second through 5th channel are the values for Red, Green, Blue
- **    and White (in that order).
- **
- ** The 5-channel method seems to work well with lighting consoles
- ** and software that treat RGB fixtures as intelligent fixtures
- ** which have a single intensity value, and colors defined as
- ** attributes.
+ ** It consumes ONE DMX channel (received via sACN/E1.31):
+ **  - Master intensity. This scales the brightness of the entire flame;
+ **    at zero, the bulb is off.
  **/
 
 /*
@@ -85,8 +80,8 @@ const bool TEST_MODE = false;
  */
 
 /*
- * FLAME_PROBABLILITY defines a probability, in percent, that a row is "on"
- * during a any given cycle.
+ * FLAME_PROBABILITY defines a probability, in percent, that a row is "on"
+ * during any given cycle.
  */
 const int FLAME_PROBABILITY[NUM_ROWS] = {90, 80, 50, 20, 10, 5};
 
@@ -97,8 +92,11 @@ const int FLAME_PROBABILITY[NUM_ROWS] = {90, 80, 50, 20, 10, 5};
  * the top dots rarely).
  * 
  * Once we generated a "flame", we'll fade from the current output to the new
- * intended output. We'll do that in FADE_STEPS steps, and each step will
- * remain for FADE_DWELL mlliseconds.
+ * intended output. We'll do that in FADE_STEPS steps. In each step, every
+ * column is lit in turn for FADE_DWELL milliseconds.
+ *
+ * Note that the change per step is an integer division (255/16 = 15), so a
+ * dot that is "on" peaks at 16*15 = 240 rather than at LED_PWM_MAX.
  */
 const int FADE_STEPS = 16;
 const int FADE_DWELL = 3;          // milliseconds
@@ -148,7 +146,7 @@ void setup() {
   /*
    * GPIO setup
    */ 
-  // Set the Column pins as output ping
+  // Set the Column pins as output pins
   for (int column = 0; column < NUM_COLUMNS; column++) {
     pinMode(COLUMN_GPIO[column], OUTPUT);
     digitalWrite(COLUMN_GPIO[column], LOW);
